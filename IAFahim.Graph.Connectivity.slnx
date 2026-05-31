@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/bench/">
+    <Project Path="bench/IAFahim.Graph.Connectivity.Bench/IAFahim.Graph.Connectivity.Bench.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/IAFahim.Graph.Connectivity/IAFahim.Graph.Connectivity.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/IAFahim.Graph.Connectivity.Tests/IAFahim.Graph.Connectivity.Tests.csproj" />
+  </Folder>
+</Solution>

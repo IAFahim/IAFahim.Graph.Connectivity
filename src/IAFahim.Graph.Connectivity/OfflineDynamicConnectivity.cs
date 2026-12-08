@@ -22,37 +22,52 @@ namespace IAFahim.Graph.Connectivity
             if (l > r) return;
 
             int initialHistory = historyCount;
-            int activeEdges = 0;
-            int* activeIndices = stackalloc int[edgeCount];
-
-            ProcessIntervalEdges(l, r, edges, edgeCount, parent, size, history, ref historyCount, activeIndices, ref activeEdges);
-
-            if (l == r)
+            int first = 0;
+            for (; first < edgeCount; first++)
             {
-                ProcessQuery(l, answers, queriesType, queriesU, queriesV, parent);
+                ref EdgeInterval edge = ref edges[first];
+                if (edge.StartTime <= l && edge.EndTime >= r)
+                    OfflineDynamicMst.Union(parent, size, edge.U, edge.V, history, ref historyCount);
+                else if (edge.StartTime <= r && edge.EndTime >= l)
+                    break;
+            }
+
+            if (first == edgeCount)
+            {
+                if (queriesType != null)
+                    for (int t = l; ; t++)
+                    {
+                        ProcessQuery(t, answers, queriesType, queriesU, queriesV, parent);
+                        if (t == r) break;
+                    }
             }
             else
             {
-                int mid = l + (r - l) / 2;
-                EdgeInterval* nextEdges = stackalloc EdgeInterval[activeEdges];
-                for (int i = 0; i < activeEdges; i++) nextEdges[i] = edges[activeIndices[i]];
+                int* indices = stackalloc int[edgeCount - first];
+                indices[0] = first;
+                int active = 1;
+                for (int i = first + 1; i < edgeCount; i++)
+                {
+                    ref EdgeInterval edge = ref edges[i];
+                    if (edge.StartTime <= l && edge.EndTime >= r)
+                        OfflineDynamicMst.Union(parent, size, edge.U, edge.V, history, ref historyCount);
+                    else if (edge.StartTime <= r && edge.EndTime >= l)
+                        indices[active++] = i;
+                }
 
-                Solve(l, mid, nextEdges, activeEdges, parent, size, history, ref historyCount, answers, queriesType, queriesU, queriesV);
-                Solve(mid + 1, r, nextEdges, activeEdges, parent, size, history, ref historyCount, answers, queriesType, queriesU, queriesV);
+                EdgeInterval* next = edges + first;
+                if (indices[active - 1] - first + 1 != active)
+                {
+                    EdgeInterval* filtered = stackalloc EdgeInterval[active];
+                    for (int i = 0; i < active; i++) filtered[i] = edges[indices[i]];
+                    next = filtered;
+                }
+                int mid = l + (r - l) / 2;
+                Solve(l, mid, next, active, parent, size, history, ref historyCount, answers, queriesType, queriesU, queriesV);
+                Solve(mid + 1, r, next, active, parent, size, history, ref historyCount, answers, queriesType, queriesU, queriesV);
             }
 
             OfflineDynamicMst.Rollback(parent, size, history, ref historyCount, initialHistory);
-        }
-
-        private static void ProcessIntervalEdges(int l, int r, EdgeInterval* edges, int edgeCount, int* parent, int* size, RollbackOp* history, ref int historyCount, int* activeIndices, ref int activeEdges)
-        {
-            for (int i = 0; i < edgeCount; i++)
-            {
-                if (edges[i].StartTime <= l && edges[i].EndTime >= r)
-                    OfflineDynamicMst.Union(parent, size, edges[i].U, edges[i].V, history, ref historyCount);
-                else if (edges[i].StartTime <= r && edges[i].EndTime >= l)
-                    activeIndices[activeEdges++] = i;
-            }
         }
 
         private static void ProcessQuery(int l, int* answers, int* queriesType, int* queriesU, int* queriesV, int* parent)

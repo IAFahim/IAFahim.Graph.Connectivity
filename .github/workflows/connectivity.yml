@@ -1,0 +1,27 @@
+name: Connectivity
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TESTS: test/IAFahim.Graph.Connectivity.Tests/IAFahim.Graph.Connectivity.Tests.csproj
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore "$TESTS" -warnaserror
+      - run: dotnet build "$TESTS" -c Release --no-restore -warnaserror
+      - run: dotnet test "$TESTS" -c Release --no-build --no-restore --logger "trx;LogFileName=connectivity.trx" --results-directory "$RUNNER_TEMP/test-results"
+      - name: Require the suite and both oracle orderings to execute
+        shell: python
+        run: |
+          import os, pathlib, xml.etree.ElementTree as ET
+          results = ET.parse(pathlib.Path(os.environ["RUNNER_TEMP"]) / "test-results" / "connectivity.trx")
+          passed = [r.get("testName", "") for r in results.findall(".//{*}UnitTestResult") if r.get("outcome") == "Passed"]
+          if len(passed) < 7 or sum("MatchesReference" in name for name in passed) != 2:
+              raise SystemExit(f"Missing Release test evidence: {passed}")
